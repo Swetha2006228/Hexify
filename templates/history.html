@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hexify — Game History</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg: #0e0e10; --surface: #18181c; --border: #2a2a32; --text: #f0ede8; --muted: #7a7a8a; --accent: #e8c547; }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 999; opacity: 0.4; }
+
+    header { padding: 2.5rem 3rem 1.5rem; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+    .header-left { display: flex; align-items: baseline; gap: 1rem; }
+    header h1 { font-family: 'Playfair Display', serif; font-size: 2.2rem; letter-spacing: -0.02em; color: var(--accent); }
+    header span { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+    .back-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; font-size: 0.72rem; padding: 0.45rem 1.1rem; border-radius: 10px; cursor: pointer; text-decoration: none; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.5rem; }
+    .back-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    main { max-width: 900px; margin: 0 auto; padding: 3rem 2rem; }
+
+    /* Best score hero */
+    .best-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; margin-bottom: 2.5rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; position: relative; overflow: hidden; }
+    .best-hero::before { content: ''; position: absolute; top: -40px; right: -40px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(232,197,71,0.08) 0%, transparent 70%); pointer-events: none; }
+    .best-label { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.4rem; }
+    .best-score { font-family: 'Playfair Display', serif; font-size: 4rem; color: var(--accent); line-height: 1; }
+    .best-sub { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); margin-top: 0.4rem; }
+
+    .stats-row { display: flex; gap: 2rem; flex-wrap: wrap; }
+    .stat-box { display: flex; flex-direction: column; gap: 0.2rem; }
+    .stat-val { font-family: 'DM Mono', monospace; font-size: 1.5rem; color: var(--text); font-weight: 500; }
+    .stat-label { font-family: 'DM Mono', monospace; font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* Section title */
+    .section-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 1.2rem; color: var(--text); display: flex; align-items: center; gap: 0.8rem; }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* History table */
+    .history-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: var(--bg); border-bottom: 1px solid var(--border); }
+    th { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; padding: 1rem 1.5rem; text-align: left; }
+    td { padding: 1rem 1.5rem; font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text); border-bottom: 1px solid rgba(255,255,255,0.03); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    .score-cell { font-size: 1rem; font-weight: 500; color: var(--accent); }
+    .rank-cell { color: var(--muted); font-size: 0.75rem; }
+    .rank-1 { color: #FFD700; }
+    .rank-2 { color: #C0C0C0; }
+    .rank-3 { color: #CD7F32; }
+
+    .correct-bar-wrap { display: flex; align-items: center; gap: 0.6rem; }
+    .correct-bar { height: 6px; border-radius: 3px; background: var(--border); flex: 1; max-width: 80px; overflow: hidden; }
+    .correct-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+    .streak-badge { display: inline-flex; align-items: center; gap: 0.3rem; background: rgba(232,197,71,0.1); border: 1px solid rgba(232,197,71,0.2); border-radius: 20px; padding: 0.2rem 0.6rem; font-size: 0.72rem; color: var(--accent); }
+
+    .speed-good { color: #4ade80; }
+    .speed-ok   { color: var(--accent); }
+    .speed-slow { color: #f87171; }
+
+    .empty-state { padding: 4rem; text-align: center; font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--muted); }
+    .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.3; }
+
+    .date-cell { color: var(--muted); font-size: 0.75rem; }
+
+    .loading { padding: 3rem; text-align: center; font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+    @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+    .loading { animation: pulse 1.5s ease infinite; }
+
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    tbody tr { animation: fadeIn 0.3s ease both; }
+    tbody tr:nth-child(2) { animation-delay: 0.05s; }
+    tbody tr:nth-child(3) { animation-delay: 0.10s; }
+    tbody tr:nth-child(4) { animation-delay: 0.15s; }
+    tbody tr:nth-child(5) { animation-delay: 0.20s; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Hexify</h1>
+
+  </div>
+  <a href="/" class="back-btn">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    Back to Game
+  </a>
+</header>
+
+<main>
+
+  <!-- Best Score Hero -->
+  <div class="best-hero" id="bestHero">
+    <div>
+      <div class="best-label">All-Time Best Score</div>
+      <div class="best-score" id="bestScoreVal">—</div>
+      <div class="best-sub" id="bestSub">Loading...</div>
+    </div>
+    <div class="stats-row" id="statsRow">
+      <div class="stat-box">
+        <div class="stat-val" id="totalGames">—</div>
+        <div class="stat-label">Games Played</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="avgScore">—</div>
+        <div class="stat-label">Avg Score</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="bestStreak">—</div>
+        <div class="stat-label">Best Streak</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="avgSpeed">—</div>
+        <div class="stat-label">Avg Speed</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Table -->
+  <div class="section-title">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Last 5 Games
+  </div>
+
+  <div class="history-wrap">
+    <div class="loading" id="loadingMsg">Loading history...</div>
+    <table id="historyTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Player</th>
+          <th>Score</th>
+          <th>Correct</th>
+          <th>Streak</th>
+          <th>Avg Speed</th>
+          <th>Played</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="empty-icon">🎮</div>
+      No games played yet.<br>Go play Hexify and come back!
+    </div>
+  </div>
+
+</main>
+
+<script>
+  async function loadHistory() {
+    const [histRes, bestRes] = await Promise.all([
+      fetch('/api/history-all'),
+      fetch('/api/best-score')
+    ]);
+    const history = await histRes.json();
+    const bestData = await bestRes.json();
+
+    document.getElementById('bestScoreVal').textContent = bestData.best_score || 0;
+
+    if (history.length === 0) {
+      document.getElementById('bestSub').textContent = 'No games yet';
+      document.getElementById('loadingMsg').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('totalGames').textContent = '0';
+      document.getElementById('avgScore').textContent = '0';
+      document.getElementById('bestStreak').textContent = '0';
+      document.getElementById('avgSpeed').textContent = '—';
+      return;
+    }
+
+    const totalGames  = history.length;
+    const avgScore    = Math.round(history.reduce((s, g) => s + g.score, 0) / totalGames);
+    const topStreak   = Math.max(...history.map(g => g.best_streak));
+    const avgSpd      = (history.filter(g => g.avg_speed > 0).reduce((s, g) => s + g.avg_speed, 0) / totalGames).toFixed(1);
+    const bestGame    = history.reduce((a, b) => a.score > b.score ? a : b);
+
+    //  Show best game player name in the hero subtitle
+    const bestPlayerLabel = bestGame.player_name && bestGame.player_name !== 'Anonymous'
+      ? `by ${bestGame.player_name} · ` : '';
+    document.getElementById('bestSub').textContent =
+      `${bestPlayerLabel}Achieved on ${new Date(bestGame.played_at).toLocaleDateString()}`;
+
+    document.getElementById('totalGames').textContent = totalGames;
+    document.getElementById('avgScore').textContent = avgScore;
+    document.getElementById('bestStreak').textContent = topStreak;
+    document.getElementById('avgSpeed').textContent = avgSpd + 's';
+
+    const sorted = [...history].sort((a, b) => b.score - a.score);
+
+    const tbody = document.getElementById('historyBody');
+    tbody.innerHTML = history.map((g, i) => {
+      const rank = sorted.findIndex(s => s.score === g.score && s.played_at === g.played_at) + 1;
+      const rankLabel = rank === 1 ? '<span class="rank-cell rank-1">🥇</span>'
+                      : rank === 2 ? '<span class="rank-cell rank-2">🥈</span>'
+                      : rank === 3 ? '<span class="rank-cell rank-3">🥉</span>'
+                      : `<span class="rank-cell">#${rank}</span>`;
+      const correctPct = (g.correct / 10) * 100;
+      const speedClass = g.avg_speed < 3 ? 'speed-good' : g.avg_speed < 6 ? 'speed-ok' : 'speed-slow';
+      const date = new Date(g.played_at).toLocaleString();
+      
+      const displayName = g.player_name || 'Anonymous';
+      return `<tr>
+        <td>${rankLabel}</td>
+        <td style="color:var(--text);font-weight:500;">${displayName}</td>
+        <td class="score-cell">${g.score}</td>
+        <td>
+          <div class="correct-bar-wrap">
+            ${g.correct}/10
+            <div class="correct-bar"><div class="correct-bar-fill" style="width:${correctPct}%"></div></div>
+          </div>
+        </td>
+        <td><span class="streak-badge">🔥 ${g.best_streak}</span></td>
+        <td class="${speedClass}">${g.avg_speed > 0 ? g.avg_speed.toFixed(1) + 's' : '—'}</td>
+        <td class="date-cell">${date}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('loadingMsg').style.display = 'none';
+    document.getElementById('historyTable').style.display = 'table';
+  }
+
+  loadHistory();
+</script>
+</body>
+</html>
